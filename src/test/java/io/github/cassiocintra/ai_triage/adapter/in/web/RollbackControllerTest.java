@@ -38,10 +38,11 @@ class RollbackControllerTest {
 
     @Test
     void shouldReturnDiagnosisWhenEvidenceIsSent() throws Exception {
-        when(useCase.triage(new TriageRollbackCommand("ms-audit", "1.2.3", "OOMKilled")))
+        when(useCase.triage(new TriageRollbackCommand("ms-audit", "1.2.3", "OOMKilled", "http://localhost:8085/job/1/")))
                 .thenReturn(new TriageResult(new Diagnosis("causa", "linha", "passo"), "registros"));
 
-        mockMvc.perform(rollback("ms-audit", "1.2.3").content("OOMKilled").header("X-Correlator", "abc"))
+        mockMvc.perform(rollback("ms-audit", "1.2.3").content("OOMKilled").header("X-Correlator", "abc")
+                        .param("buildUrl", "http://localhost:8085/job/1/"))
                 .andExpect(status().isOk())
                 .andExpect(header().string("X-Correlator", "abc"))
                 .andExpect(jsonPath("$.causaProvavel").value("causa"))
@@ -54,6 +55,13 @@ class RollbackControllerTest {
     @CsvSource({"ms audit,1.2.3", "ms-audit,1/2"})
     void shouldRejectWhenParameterIsInvalid(String service, String version) throws Exception {
         mockMvc.perform(rollback(service, version).content("OOMKilled"))
+                .andExpect(status().isBadRequest());
+        verifyNoInteractions(useCase);
+    }
+
+    @Test
+    void shouldRejectWhenBuildUrlIsNotAWebAddress() throws Exception {
+        mockMvc.perform(rollback("ms-audit", "1.2.3").content("OOMKilled").param("buildUrl", "javascript:alert(1)"))
                 .andExpect(status().isBadRequest());
         verifyNoInteractions(useCase);
     }

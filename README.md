@@ -29,6 +29,7 @@ curl -X POST 'http://localhost:8086/triage/v1/rollbacks?service=ms-audit&version
 |---------------|--------------------------------------|
 | `service`     | Serviço que falhou                   |
 | `version`     | Versão revertida                     |
+| `buildUrl`    | Endereço da build no Jenkins (opcional) |
 
 ```json
 {
@@ -45,6 +46,12 @@ Uma requisição inválida responde 400. A API não tem autenticação: no clust
 
 As regras vão da causa ao sintoma, e vale a primeira que casar com alguma linha: memória, imagem, configuração, Postgres,
 Kafka, Consul, aplicação que encerrou ao iniciar e aplicação que não ficou pronta. Sem nenhuma, a causa é "não identificada".
+
+## Notificação
+
+Com `DISCORD_WEBHOOK_URL` definida, cada triagem envia ao Discord o serviço, a versão, a causa, o próximo passo e o endereço da
+build. As evidências não são enviadas. Sem a variável, nada é enviado. Se o Discord falhar ou passar de 3 segundos, o serviço
+só registra um aviso e responde normalmente. A URL do webhook é um segredo: quem a tiver consegue publicar no canal.
 
 ## Segredos
 

@@ -6,7 +6,7 @@ public interface TriageRollbackUseCase {
 
     TriageResult triage(TriageRollbackCommand command);
 
-    record TriageRollbackCommand(String service, String version, String evidence) {}
+    record TriageRollbackCommand(String service, String version, String evidence, String buildUrl) {}
 
     record TriageResult(Diagnosis diagnosis, String maskedEvidence) {}
 }
