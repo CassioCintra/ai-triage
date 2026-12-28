@@ -32,7 +32,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
-@SpringBootTest(properties = {"triage.ai.enabled=true", "triage.ai.timeout=1s", "triage.discord.webhook-url="})
+@SpringBootTest(properties = {"triage.ai.enabled=true", "triage.ai.timeout=500ms", "spring.ai.retry.backoff.initial-interval=10ms",
+        "triage.discord.webhook-url="})
 class AiDiagnosisSuggesterTest {
 
     private static final JsonMapper JSON = JsonMapper.builder().build();
@@ -198,21 +199,21 @@ class AiDiagnosisSuggesterTest {
     }
 
     @Test
-    void shouldAskOnlyOnceWhenOllamaFails() {
+    void shouldTryThreeTimesWhenOllamaFails() {
         status = 500;
 
         assertTimeoutPreemptively(Duration.ofSeconds(3), () ->
                 assertThatThrownBy(() -> suggester.suggest(rollout("a\nb"))).isInstanceOf(RuntimeException.class));
-        assertThat(REQUESTS).hasSize(1);
+        assertThat(REQUESTS).hasSize(3);
     }
 
     @Test
     void shouldGiveUpWhenOllamaTakesTooLong() {
-        delay = Duration.ofSeconds(4);
+        delay = Duration.ofSeconds(8);
 
         assertTimeoutPreemptively(Duration.ofSeconds(3), () ->
                 assertThatThrownBy(() -> suggester.suggest(rollout("a\nb"))).isInstanceOf(RuntimeException.class));
-        assertThat(REQUESTS).hasSize(1);
+        assertThat(REQUESTS).hasSize(3);
     }
 
     @Test

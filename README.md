@@ -37,7 +37,6 @@ curl -X POST 'http://localhost:8086/triage/v1/rollbacks?service=ms-audit&version
   "causaProvavel": "O serviço não conseguiu usar o Postgres",
   "evidencia": "Connection to postgres:5432 refused.",
   "proximoPasso": "Confira se o Postgres está no ar e se o endereço, o banco e o usuário estão certos.",
-  "sugestaoDaIa": false,
   "registros": "evidências completas, já mascaradas"
 }
 ```
@@ -51,7 +50,8 @@ Kafka, Consul, aplicação que encerrou ao iniciar e aplicação que não ficou 
 
 ## Sugestão da IA
 
-Só é pedida quando as regras não acham a causa ou veem apenas um sintoma (as duas últimas regras). Fica desligada por padrão.
+Só é pedida quando as regras não acham a causa ou veem apenas um sintoma (as duas últimas regras). Roda em segundo plano, uma
+por vez, sem atrasar a resposta ao Jenkins. Fica desligada por padrão.
 
 | Variável     | Descrição                                          |
 |--------------|----------------------------------------------------|
@@ -67,8 +67,10 @@ AI_ENABLED=true ./mvnw spring-boot:run
   erros e para o final do log.
 - Ele indica o número da linha que prova a causa, e o serviço copia o texto. Sem linha válida, a sugestão é descartada.
 - Se ele citar uma variável de ambiente que não está nessa linha, a causa é descartada ou o próximo passo é trocado por um neutro.
-- A resposta vem com `sugestaoDaIa: true`, e o aviso do Discord pede para conferir antes de aplicar.
-- Se o Ollama falhar ou passar de 15 segundos, vale o resultado das regras. Não há nova tentativa.
+- A sugestão chega só pelo Discord, em um segundo aviso que pede para conferir antes de aplicar. Sem `DISCORD_WEBHOOK_URL`,
+  ela aparece apenas no log do serviço.
+- Cada tentativa espera até 3 minutos. Se o Ollama falhar, há mais duas, após 10 e 30 segundos; depois disso, desiste.
+- A fila fica na memória: se o serviço reiniciar no meio, a sugestão se perde, e o resultado das regras continua na build.
 
 ## Notificação
 

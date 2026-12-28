@@ -11,7 +11,10 @@ spring:
         num-predict: 400
         think: false
     retry:
-      max-attempts: 0
+      max-attempts: 2
+      backoff:
+        initial-interval: 10s
+        multiplier: 3
   http:
     clients:
       connect-timeout: 2s
@@ -20,12 +23,14 @@ spring:
 triage:
   ai:
     enabled: ${AI_ENABLED:false}
-    timeout: 15s
+    timeout: 3m
   discord:
     webhook-url: ${DISCORD_WEBHOOK_URL:}
     timeout: 3s
 
 logging:
+  level:
+    org.springframework.ai.retry.autoconfigure.SpringAiRetryAutoConfiguration: error
   pattern:
     console: "%d{yyyy-MM-dd HH:mm:ss} [%X{correlator}] %-5level %logger{0} - %msg%n"
 

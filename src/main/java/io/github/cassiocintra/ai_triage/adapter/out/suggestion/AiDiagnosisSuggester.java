@@ -19,7 +19,7 @@ import java.util.regex.Pattern;
 public class AiDiagnosisSuggester implements DiagnosisSuggester {
 
     private static final Pattern VARIABLE = Pattern.compile("\\b[A-Z][A-Z0-9]{0,60}_[A-Z0-9_]{1,60}\\b");
-    private static final String SAFE_NEXT_STEP = "Comece pela linha citada e confira a configuração ligada a ela.";
+    private static final String SAFE_NEXT_STEP = "Procure esse erro nos registros da build e confira a configuração ligada a ele.";
 
     private final ChatClient client;
     private final SystemMessage instructions;

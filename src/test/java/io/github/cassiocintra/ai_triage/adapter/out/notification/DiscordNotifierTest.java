@@ -95,7 +95,7 @@ class DiscordNotifierTest {
     void shouldWarnReaderWhenDiagnosisIsASuggestion() {
         notifier().notify(new RollbackNotice("ms-audit", "1.2.3", "causa", "passo", null, true));
 
-        assertThat(message().at("/embeds/0/fields/0/name").asString()).contains("sugestão da IA");
+        assertThat(message().at("/embeds/0/title").asString()).contains("Sugestão da IA", "ms-audit", "1.2.3");
         assertThat(message().at("/embeds/0/fields/1/name").asString()).contains("confira antes de aplicar");
     }
 
