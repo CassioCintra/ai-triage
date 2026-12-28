@@ -11,12 +11,12 @@ public class BackgroundConfig {
     private static final int MAX_WAITING = 20;
 
     @Bean
-    ThreadPoolTaskExecutor suggestionExecutor() {
+    ThreadPoolTaskExecutor backgroundExecutor() {
         var executor = new ThreadPoolTaskExecutor();
         executor.setCorePoolSize(1);
         executor.setMaxPoolSize(1);
         executor.setQueueCapacity(MAX_WAITING);
-        executor.setThreadNamePrefix("suggestion-");
+        executor.setThreadNamePrefix("background-");
         executor.setAcceptTasksAfterContextClose(true);
         executor.setTaskDecorator(BackgroundConfig::keepingLogContext);
         return executor;
