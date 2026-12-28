@@ -27,7 +27,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class DiscordNotifierTest {
 
     private static final RollbackNotice NOTICE =
-            new RollbackNotice("ms-audit", "1.2.3", "causa", "passo", "http://localhost:8085/job/1/");
+            new RollbackNotice("ms-audit", "1.2.3", "causa", "passo", "http://localhost:8085/job/1/", false);
 
     private final List<String> received = new CopyOnWriteArrayList<>();
     private final CountDownLatch released = new CountDownLatch(1);
@@ -86,14 +86,22 @@ class DiscordNotifierTest {
 
     @Test
     void shouldOmitBuildWhenUrlIsUnknown() {
-        notifier().notify(new RollbackNotice("ms-audit", "1.2.3", "causa", "passo", null));
+        notifier().notify(new RollbackNotice("ms-audit", "1.2.3", "causa", "passo", null, false));
 
         assertThat(message().at("/embeds/0/fields")).hasSize(2);
     }
 
     @Test
+    void shouldWarnReaderWhenDiagnosisIsASuggestion() {
+        notifier().notify(new RollbackNotice("ms-audit", "1.2.3", "causa", "passo", null, true));
+
+        assertThat(message().at("/embeds/0/title").asString()).contains("Sugestão da IA", "ms-audit", "1.2.3");
+        assertThat(message().at("/embeds/0/fields/1/name").asString()).contains("confira antes de aplicar");
+    }
+
+    @Test
     void shouldShortenTextWhenItExceedsDiscordLimit() {
-        notifier().notify(new RollbackNotice("ms-audit", "1.2.3", "x".repeat(5_000), "passo", null));
+        notifier().notify(new RollbackNotice("ms-audit", "1.2.3", "x".repeat(5_000), "passo", null, false));
 
         assertThat(message().at("/embeds/0/fields/0/value").asString()).hasSize(1_024);
     }

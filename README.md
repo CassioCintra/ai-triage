@@ -1,15 +1,15 @@
 # ai-triage
 
 Microserviço interno da plataforma **Switchboard** que explica por que um deploy foi revertido. Recebe as evidências do pod
-que falhou, esconde os segredos e devolve a causa provável. Hoje o diagnóstico é feito por regras; a análise por IA será
-outra implementação de `RollbackAnalyzer`.
+que falhou, esconde os segredos e devolve a causa provável. O diagnóstico é feito por regras; quando elas não acham a causa,
+um modelo local (Ollama) pode sugerir uma.
 
 Roda no namespace `jenkins` do cluster. O deploy do Jenkins envia as evidências, e os manifestos ficam no `platform-ops`
 (`k8s/jenkins/ai-triage.yaml`). A URL do Discord é guardada com `scripts/cluster/discord-webhook.sh`, também de lá.
 
 ## Stack
 
-Java 25, Spring Boot 4.0.6, JUnit 5. Não usa banco, Kafka nem Consul.
+Java 25, Spring Boot 4.0.6, Spring AI 2.0 com Ollama, JUnit 5. Não usa banco, Kafka nem Consul.
 
 ## Rodando localmente
 
@@ -47,6 +47,30 @@ Uma requisição inválida responde 400. A API não tem autenticação: no clust
 
 As regras vão da causa ao sintoma, e vale a primeira que casar com alguma linha: memória, imagem, configuração, Postgres,
 Kafka, Consul, aplicação que encerrou ao iniciar e aplicação que não ficou pronta. Sem nenhuma, a causa é "não identificada".
+
+## Sugestão da IA
+
+Só é pedida quando as regras não acham a causa ou veem apenas um sintoma (as duas últimas regras). Roda em segundo plano, uma
+por vez, sem atrasar a resposta ao Jenkins. Fica desligada por padrão.
+
+| Variável     | Descrição                                          |
+|--------------|----------------------------------------------------|
+| `AI_ENABLED` | `true` liga a sugestão                             |
+| `OLLAMA_URL` | Endereço do Ollama (`http://localhost:11434`)      |
+
+```bash
+ollama pull qwen3.5:4b
+AI_ENABLED=true ./mvnw spring-boot:run
+```
+
+- O modelo recebe só um trecho das evidências já mascaradas: sem linhas de stack trace nem repetições, com prioridade para os
+  erros e para o final do log.
+- Ele indica o número da linha que prova a causa, e o serviço copia o texto. Sem linha válida, a sugestão é descartada.
+- Se ele citar uma variável de ambiente que não está nessa linha, a causa é descartada ou o próximo passo é trocado por um neutro.
+- A sugestão chega só pelo Discord, em um segundo aviso que pede para conferir antes de aplicar. Sem `DISCORD_WEBHOOK_URL`,
+  ela aparece apenas no log do serviço.
+- Cada tentativa espera até 3 minutos. Se o Ollama falhar, há mais duas, após 10 e 30 segundos; depois disso, desiste.
+- A fila fica na memória: se o serviço reiniciar no meio, a sugestão se perde, e o resultado das regras continua na build.
 
 ## Notificação
 

@@ -16,7 +16,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = "triage.discord.webhook-url=")
+@SpringBootTest(properties = {"triage.discord.webhook-url=", "triage.ai.enabled=false"})
 @AutoConfigureMockMvc
 @AutoConfigureMetrics
 class AiTriageApplicationTests {
