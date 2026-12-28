@@ -45,8 +45,8 @@ public class DiscordNotifier implements TriageNotifier {
 
     private static Map<String, Object> messageOf(RollbackNotice notice) {
         var fields = new ArrayList<Map<String, String>>();
-        fields.add(field("Causa provável", notice.probableCause()));
-        fields.add(field("Próximo passo", notice.nextStep()));
+        fields.add(field(notice.suggested() ? "Causa provável (sugestão da IA)" : "Causa provável", notice.probableCause()));
+        fields.add(field(notice.suggested() ? "Próximo passo (confira antes de aplicar)" : "Próximo passo", notice.nextStep()));
         if (notice.buildUrl() != null) fields.add(field("Build", notice.buildUrl()));
         return Map.of(
                 "allowed_mentions", Map.of("parse", List.of()),

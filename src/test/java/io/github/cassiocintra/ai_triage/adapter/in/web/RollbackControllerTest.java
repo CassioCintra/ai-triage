@@ -40,7 +40,7 @@ class RollbackControllerTest {
     @Test
     void shouldReturnDiagnosisWhenEvidenceIsSent() throws Exception {
         when(useCase.triage(new TriageRollbackCommand("ms-audit", "1.2.3", "OOMKilled", "http://localhost:8085/job/1/")))
-                .thenReturn(new TriageResult(new Diagnosis("causa", "linha", "passo", Certainty.CONFIRMED), "registros"));
+                .thenReturn(new TriageResult(new Diagnosis("causa", "linha", "passo", Certainty.SUGGESTED), "registros"));
 
         mockMvc.perform(rollback("ms-audit", "1.2.3").content("OOMKilled").header("X-Correlator", "abc")
                         .param("buildUrl", "http://localhost:8085/job/1/"))
@@ -49,6 +49,7 @@ class RollbackControllerTest {
                 .andExpect(jsonPath("$.causaProvavel").value("causa"))
                 .andExpect(jsonPath("$.evidencia").value("linha"))
                 .andExpect(jsonPath("$.proximoPasso").value("passo"))
+                .andExpect(jsonPath("$.sugestaoDaIa").value(true))
                 .andExpect(jsonPath("$.registros").value("registros"));
     }
 
