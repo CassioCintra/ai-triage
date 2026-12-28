@@ -4,9 +4,9 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-public class MsAiTriageApplication {
+public class AiTriageApplication {
 
     public static void main(String[] args) {
-        SpringApplication.run(MsAiTriageApplication.class, args);
+        SpringApplication.run(AiTriageApplication.class, args);
     }
 }

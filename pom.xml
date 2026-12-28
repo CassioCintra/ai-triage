@@ -9,10 +9,10 @@
 		<relativePath/>
 	</parent>
 	<groupId>io.github.cassiocintra</groupId>
-	<artifactId>ms-ai-triage</artifactId>
+	<artifactId>ai-triage</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>ms-ai-triage</name>
-	<description>ms-ai-triage</description>
+	<name>ai-triage</name>
+	<description>ai-triage</description>
 	<properties>
 		<java.version>25</java.version>
 	</properties>

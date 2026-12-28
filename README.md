@@ -1,4 +1,4 @@
-# ms-ai-triage
+# ai-triage
 
 Microserviço interno da plataforma **Switchboard** que explica por que um deploy foi revertido. Recebe as evidências do pod
 que falhou, esconde os segredos e devolve a causa provável. Hoje o diagnóstico é feito por regras; a análise por IA será

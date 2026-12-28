@@ -19,7 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @AutoConfigureMetrics
-class MsAiTriageApplicationTests {
+class AiTriageApplicationTests {
 
     @Autowired
     private MockMvc mockMvc;
@@ -39,6 +39,6 @@ class MsAiTriageApplicationTests {
         mockMvc.perform(get("/actuator/health")).andExpect(status().isOk());
         mockMvc.perform(get("/actuator/prometheus"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("jvm_memory_used_bytes{application=\"ms-ai-triage\"")));
+                .andExpect(content().string(containsString("jvm_memory_used_bytes{application=\"ai-triage\"")));
     }
 }
