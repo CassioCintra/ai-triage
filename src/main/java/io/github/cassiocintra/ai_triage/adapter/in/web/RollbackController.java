@@ -28,9 +28,8 @@ public class RollbackController {
     public TriageResponse triage(
             @RequestParam @Pattern(regexp = IDENTIFIER) String service,
             @RequestParam @Pattern(regexp = IDENTIFIER) String version,
-            @RequestParam @Pattern(regexp = "dev|prod") String environment,
             @RequestBody @NotBlank @Size(max = MAX_EVIDENCE_LENGTH) String evidence) {
         return TriageResponse.from(triageRollbackUseCase.triage(
-                new TriageRollbackCommand(service, version, environment, evidence)));
+                new TriageRollbackCommand(service, version, evidence)));
     }
 }

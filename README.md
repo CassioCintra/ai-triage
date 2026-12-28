@@ -17,7 +17,7 @@ Java 25, Spring Boot 4.0.6, JUnit 5. Não usa banco, Kafka nem Consul.
 ```
 
 ```bash
-curl -X POST 'http://localhost:8086/triage/v1/rollbacks?service=ms-audit&version=1.2.3&environment=dev' \
+curl -X POST 'http://localhost:8086/triage/v1/rollbacks?service=ms-audit&version=1.2.3' \
   -H 'Content-Type: text/plain' --data-binary @evidencias.txt
 ```
 
@@ -29,7 +29,6 @@ curl -X POST 'http://localhost:8086/triage/v1/rollbacks?service=ms-audit&version
 |---------------|--------------------------------------|
 | `service`     | Serviço que falhou                   |
 | `version`     | Versão revertida                     |
-| `environment` | `dev` ou `prod`                      |
 
 ```json
 {

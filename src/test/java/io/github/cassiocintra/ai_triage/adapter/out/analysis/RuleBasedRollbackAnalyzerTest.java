@@ -17,7 +17,7 @@ class RuleBasedRollbackAnalyzerTest {
     private final RuleBasedRollbackAnalyzer analyzer = new RuleBasedRollbackAnalyzer();
 
     private Diagnosis analyze(String evidence) {
-        return analyzer.analyze(new FailedRollout("ms-audit", "1.2.3", "prod", evidence));
+        return analyzer.analyze(new FailedRollout("ms-audit", "1.2.3", evidence));
     }
 
     @ParameterizedTest

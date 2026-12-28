@@ -18,10 +18,9 @@ public class TriageRollbackService implements TriageRollbackUseCase {
     @Override
     public TriageResult triage(TriageRollbackCommand command) {
         var evidence = EvidenceMasker.mask(command.evidence());
-        var diagnosis = analyzer.analyze(
-                new FailedRollout(command.service(), command.version(), command.environment(), evidence));
-        log.info("Rollback triaged [service={}, version={}, environment={}, cause={}]",
-                command.service(), command.version(), command.environment(), diagnosis.probableCause());
+        var diagnosis = analyzer.analyze(new FailedRollout(command.service(), command.version(), evidence));
+        log.info("Rollback triaged [service={}, version={}, cause={}]",
+                command.service(), command.version(), diagnosis.probableCause());
         return new TriageResult(diagnosis, evidence);
     }
 }

@@ -25,9 +25,9 @@ class TriageRollbackServiceTest {
     @Test
     void shouldAnalyzeAndReturnOnlyMaskedEvidenceWhenItContainsSecrets() {
         var diagnosis = new Diagnosis("causa", "linha", "passo");
-        when(analyzer.analyze(new FailedRollout("ms-audit", "1.2.3", "prod", "password=***"))).thenReturn(diagnosis);
+        when(analyzer.analyze(new FailedRollout("ms-audit", "1.2.3", "password=***"))).thenReturn(diagnosis);
 
-        var result = service.triage(new TriageRollbackCommand("ms-audit", "1.2.3", "prod", "password=s3gredo"));
+        var result = service.triage(new TriageRollbackCommand("ms-audit", "1.2.3", "password=s3gredo"));
 
         assertThat(result.diagnosis()).isEqualTo(diagnosis);
         assertThat(result.maskedEvidence()).isEqualTo("password=***");

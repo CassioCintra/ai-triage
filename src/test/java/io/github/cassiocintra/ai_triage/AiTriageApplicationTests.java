@@ -27,7 +27,7 @@ class AiTriageApplicationTests {
     @Test
     void shouldTriageWithoutLeakingSecretsWhenRollbackIsReported() throws Exception {
         mockMvc.perform(post("/rollbacks").contentType(MediaType.TEXT_PLAIN)
-                        .param("service", "ms-audit").param("version", "1.2.3").param("environment", "prod")
+                        .param("service", "ms-audit").param("version", "1.2.3")
                         .content("password=s3gredo\nConnection to postgres:5432 refused"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.causaProvavel").value(containsString("Postgres")))
