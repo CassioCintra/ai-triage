@@ -1,6 +1,11 @@
 spring:
   application:
-    name: ms-ai-triage
+    name: ai-triage
+
+triage:
+  discord:
+    webhook-url: ${DISCORD_WEBHOOK_URL:}
+    timeout: 3s
 
 logging:
   pattern:
