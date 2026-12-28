@@ -10,6 +10,8 @@ spring:
         num-ctx: 8192
         num-predict: 400
         think: false
+      embedding:
+        model: qwen3-embedding:0.6b
     retry:
       max-attempts: 2
       backoff:
@@ -24,6 +26,12 @@ triage:
   ai:
     enabled: ${AI_ENABLED:false}
     timeout: 3m
+  history:
+    enabled: ${HISTORY_ENABLED:false}
+    url: ${HISTORY_DATABASE_URL:jdbc:postgresql://localhost:5432/ai_triage}
+    username: ${HISTORY_DATABASE_USERNAME:ai_triage}
+    password: ${HISTORY_DATABASE_PASSWORD:}
+    min-similarity: 0.70
   discord:
     webhook-url: ${DISCORD_WEBHOOK_URL:}
     timeout: 3s

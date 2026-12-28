@@ -23,7 +23,7 @@ import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
 class BackgroundConfigTest {
 
-    private final ThreadPoolTaskExecutor executor = new BackgroundConfig().suggestionExecutor();
+    private final ThreadPoolTaskExecutor executor = new BackgroundConfig().backgroundExecutor();
 
     @BeforeEach
     void start() {

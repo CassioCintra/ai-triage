@@ -2,11 +2,13 @@ package io.github.cassiocintra.ai_triage.application.service;
 
 import io.github.cassiocintra.ai_triage.application.port.in.TriageRollbackUseCase.TriageRollbackCommand;
 import io.github.cassiocintra.ai_triage.application.port.out.DiagnosisSuggester;
+import io.github.cassiocintra.ai_triage.application.port.out.FailureHistory;
 import io.github.cassiocintra.ai_triage.application.port.out.RollbackAnalyzer;
 import io.github.cassiocintra.ai_triage.application.port.out.TriageNotifier;
 import io.github.cassiocintra.ai_triage.domain.Certainty;
 import io.github.cassiocintra.ai_triage.domain.Diagnosis;
 import io.github.cassiocintra.ai_triage.domain.FailedRollout;
+import io.github.cassiocintra.ai_triage.domain.PastFailure;
 import io.github.cassiocintra.ai_triage.domain.RollbackNotice;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,6 +18,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -42,15 +45,21 @@ class TriageRollbackServiceTest {
     private static final FailedRollout MASKED = new FailedRollout("ms-audit", "1.2.3", "password=***");
 
     private static final RollbackNotice SYMPTOM_NOTICE =
-            new RollbackNotice("ms-audit", "1.2.3", "encerrou", "passo", "http://jenkins/1", false);
+            new RollbackNotice("ms-audit", "1.2.3", "encerrou", "passo", "http://jenkins/1", false, null);
     private static final RollbackNotice SUGGESTION_NOTICE =
-            new RollbackNotice("ms-audit", "1.2.3", "sugestão", "passo", "http://jenkins/1", true);
+            new RollbackNotice("ms-audit", "1.2.3", "sugestão", "passo", "http://jenkins/1", true, null);
+
+    private static final PastFailure SIMILAR =
+            new PastFailure("ms-auth", "1.0.0", Instant.parse("2026-12-12T12:00:00Z"), "http://jenkins/0");
 
     @Mock
     private RollbackAnalyzer analyzer;
 
     @Mock
     private DiagnosisSuggester suggester;
+
+    @Mock
+    private FailureHistory history;
 
     @Mock
     private TriageNotifier notifier;
@@ -60,7 +69,7 @@ class TriageRollbackServiceTest {
 
     @BeforeEach
     void createService() {
-        service = new TriageRollbackService(analyzer, suggester, notifier, backgroundTasks::add);
+        service = new TriageRollbackService(analyzer, suggester, history, notifier, backgroundTasks::add);
     }
 
     private void triageAndRunBackgroundTasks() {
@@ -85,7 +94,7 @@ class TriageRollbackServiceTest {
         triageAndRunBackgroundTasks();
 
         verifyNoInteractions(suggester);
-        verify(notifier).notify(new RollbackNotice("ms-audit", "1.2.3", "causa", "passo", "http://jenkins/1", false));
+        verify(notifier).notify(new RollbackNotice("ms-audit", "1.2.3", "causa", "passo", "http://jenkins/1", false, null));
     }
 
     @Test
@@ -134,9 +143,59 @@ class TriageRollbackServiceTest {
     }
 
     @Test
+    void shouldNotifySimilarFailureAndThenRecordWhenCauseIsConfirmed() {
+        when(analyzer.analyze(any())).thenReturn(CAUSE);
+        when(history.findSimilar(CAUSE)).thenReturn(Optional.of(SIMILAR));
+
+        triageAndRunBackgroundTasks();
+
+        var inOrder = inOrder(history, notifier);
+        inOrder.verify(history).findSimilar(CAUSE);
+        inOrder.verify(notifier).notify(
+                new RollbackNotice("ms-audit", "1.2.3", "causa", "passo", "http://jenkins/1", false, SIMILAR));
+        inOrder.verify(history).record(MASKED, CAUSE, "http://jenkins/1");
+    }
+
+    @Test
+    void shouldSendOneNoticeWhenThereAreSuggestionAndSimilarFailure() {
+        when(analyzer.analyze(any())).thenReturn(SYMPTOM);
+        when(suggester.suggest(any())).thenReturn(Optional.of(SUGGESTION));
+        when(history.findSimilar(SUGGESTION)).thenReturn(Optional.of(SIMILAR));
+
+        triageAndRunBackgroundTasks();
+
+        verify(notifier).notify(SYMPTOM_NOTICE);
+        verify(notifier).notify(
+                new RollbackNotice("ms-audit", "1.2.3", "sugestão", "passo", "http://jenkins/1", true, SIMILAR));
+        verifyNoMoreInteractions(notifier);
+        verify(history).record(MASKED, SUGGESTION, "http://jenkins/1");
+    }
+
+    @Test
+    void shouldKeepSymptomOutOfHistoryWhenThereIsNoSuggestion() {
+        when(analyzer.analyze(any())).thenReturn(SYMPTOM);
+        when(suggester.suggest(any())).thenReturn(Optional.empty());
+
+        triageAndRunBackgroundTasks();
+
+        verifyNoInteractions(history);
+    }
+
+    @Test
+    void shouldNotifySuggestionWhenHistoryFails() {
+        when(analyzer.analyze(any())).thenReturn(SYMPTOM);
+        when(suggester.suggest(any())).thenReturn(Optional.of(SUGGESTION));
+        when(history.findSimilar(any())).thenThrow(new IllegalStateException("fora do ar"));
+        doThrow(new IllegalStateException("fora do ar")).when(history).record(any(), any(), any());
+
+        assertThatCode(this::triageAndRunBackgroundTasks).doesNotThrowAnyException();
+        verify(notifier).notify(SUGGESTION_NOTICE);
+    }
+
+    @Test
     void shouldReturnDiagnosisWhenBackgroundQueueIsFull() {
         when(analyzer.analyze(any())).thenReturn(SYMPTOM);
-        var full = new TriageRollbackService(analyzer, suggester, notifier, task -> {
+        var full = new TriageRollbackService(analyzer, suggester, history, notifier, task -> {
             throw new RejectedExecutionException("cheia");
         });
 

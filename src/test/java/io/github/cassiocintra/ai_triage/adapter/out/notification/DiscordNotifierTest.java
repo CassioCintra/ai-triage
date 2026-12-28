@@ -1,6 +1,7 @@
 package io.github.cassiocintra.ai_triage.adapter.out.notification;
 
 import com.sun.net.httpserver.HttpServer;
+import io.github.cassiocintra.ai_triage.domain.PastFailure;
 import io.github.cassiocintra.ai_triage.domain.RollbackNotice;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -15,6 +16,7 @@ import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
@@ -27,7 +29,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class DiscordNotifierTest {
 
     private static final RollbackNotice NOTICE =
-            new RollbackNotice("ms-audit", "1.2.3", "causa", "passo", "http://localhost:8085/job/1/", false);
+            new RollbackNotice("ms-audit", "1.2.3", "causa", "passo", "http://localhost:8085/job/1/", false, null);
+
+    private static final PastFailure SIMILAR = new PastFailure("ms-auth", "1.0.0",
+            Instant.parse("2026-12-12T02:30:00Z"), "http://localhost:8085/job/9/");
 
     private final List<String> received = new CopyOnWriteArrayList<>();
     private final CountDownLatch released = new CountDownLatch(1);
@@ -86,22 +91,49 @@ class DiscordNotifierTest {
 
     @Test
     void shouldOmitBuildWhenUrlIsUnknown() {
-        notifier().notify(new RollbackNotice("ms-audit", "1.2.3", "causa", "passo", null, false));
+        notifier().notify(new RollbackNotice("ms-audit", "1.2.3", "causa", "passo", null, false, null));
 
         assertThat(message().at("/embeds/0/fields")).hasSize(2);
     }
 
     @Test
     void shouldWarnReaderWhenDiagnosisIsASuggestion() {
-        notifier().notify(new RollbackNotice("ms-audit", "1.2.3", "causa", "passo", null, true));
+        notifier().notify(new RollbackNotice("ms-audit", "1.2.3", "causa", "passo", null, true, null));
 
         assertThat(message().at("/embeds/0/title").asString()).contains("Sugestão da IA", "ms-audit", "1.2.3");
         assertThat(message().at("/embeds/0/fields/1/name").asString()).contains("confira antes de aplicar");
     }
 
     @Test
+    void shouldShowSimilarFailureTogetherWithTheSuggestion() {
+        notifier().notify(new RollbackNotice("ms-audit", "1.2.3", "causa", "passo", null, true, SIMILAR));
+
+        assertThat(message().at("/embeds/0/title").asString()).contains("Sugestão da IA");
+        assertThat(message().at("/embeds/0/fields/2/name").asString()).isEqualTo("Parecida com");
+        assertThat(message().at("/embeds/0/fields/2/value").asString())
+                .contains("ms-auth 1.0.0", "11/12/2026", "http://localhost:8085/job/9/");
+    }
+
+    @Test
+    void shouldShowOnlyTheSimilarFailureWhenCauseWasAlreadyNotified() {
+        notifier().notify(new RollbackNotice("ms-audit", "1.2.3", "causa", "passo", null, false, SIMILAR));
+
+        assertThat(message().at("/embeds/0/title").asString()).contains("Falha parecida", "ms-audit", "1.2.3");
+        assertThat(message().at("/embeds/0/fields").toString()).contains("causa", "ms-auth").doesNotContain("passo");
+    }
+
+    @Test
+    void shouldOmitSimilarBuildWhenUrlIsUnknown() {
+        var withoutBuild = new PastFailure("ms-auth", "1.0.0", SIMILAR.occurredAt(), null);
+
+        notifier().notify(new RollbackNotice("ms-audit", "1.2.3", "causa", "passo", null, false, withoutBuild));
+
+        assertThat(message().at("/embeds/0/fields").toString()).doesNotContain("null");
+    }
+
+    @Test
     void shouldShortenTextWhenItExceedsDiscordLimit() {
-        notifier().notify(new RollbackNotice("ms-audit", "1.2.3", "x".repeat(5_000), "passo", null, false));
+        notifier().notify(new RollbackNotice("ms-audit", "1.2.3", "x".repeat(5_000), "passo", null, false, null));
 
         assertThat(message().at("/embeds/0/fields/0/value").asString()).hasSize(1_024);
     }
