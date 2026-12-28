@@ -4,7 +4,8 @@ Microserviço interno da plataforma **Switchboard** que explica por que um deplo
 que falhou, esconde os segredos e devolve a causa provável. Hoje o diagnóstico é feito por regras; a análise por IA será
 outra implementação de `RollbackAnalyzer`.
 
-O envio das evidências pelo Jenkins e os manifestos no `platform-ops` ainda não existem.
+Roda no namespace `jenkins` do cluster. O deploy do Jenkins envia as evidências, e os manifestos ficam no `platform-ops`
+(`k8s/jenkins/ai-triage.yaml`). A URL do Discord é guardada com `scripts/cluster/discord-webhook.sh`, também de lá.
 
 ## Stack
 
