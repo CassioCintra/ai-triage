@@ -1,5 +1,6 @@
 package io.github.cassiocintra.ai_triage.adapter.out.analysis;
 
+import io.github.cassiocintra.ai_triage.domain.Certainty;
 import io.github.cassiocintra.ai_triage.domain.Diagnosis;
 import io.github.cassiocintra.ai_triage.domain.FailedRollout;
 import org.junit.jupiter.api.Test;
@@ -54,6 +55,17 @@ class RuleBasedRollbackAnalyzerTest {
                 """);
 
         assertThat(diagnosis.probableCause()).contains("Postgres");
+    }
+
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', textBlock = """
+            Reason: OOMKilled              | CONFIRMED
+            Application run failed         | SYMPTOM
+            Readiness probe failed: 404    | SYMPTOM
+            Started in 4.2 seconds         | UNKNOWN
+            """)
+    void shouldTellCauseFromSymptomWhenEvidenceIsAnalyzed(String line, Certainty certainty) {
+        assertThat(analyze(line).certainty()).isEqualTo(certainty);
     }
 
     @Test

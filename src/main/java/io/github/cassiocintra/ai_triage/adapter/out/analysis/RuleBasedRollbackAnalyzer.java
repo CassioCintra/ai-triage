@@ -1,6 +1,7 @@
 package io.github.cassiocintra.ai_triage.adapter.out.analysis;
 
 import io.github.cassiocintra.ai_triage.application.port.out.RollbackAnalyzer;
+import io.github.cassiocintra.ai_triage.domain.Certainty;
 import io.github.cassiocintra.ai_triage.domain.Diagnosis;
 import io.github.cassiocintra.ai_triage.domain.FailedRollout;
 import org.springframework.stereotype.Component;
@@ -17,7 +18,8 @@ public class RuleBasedRollbackAnalyzer implements RollbackAnalyzer {
     private static final Diagnosis UNIDENTIFIED = new Diagnosis(
             "Causa não identificada",
             "Nenhuma falha conhecida apareceu nos registros.",
-            "Leia os registros completos, começando pelo log do container anterior.");
+            "Leia os registros completos, começando pelo log do container anterior.",
+            Certainty.UNKNOWN);
 
     private static final List<Rule> RULES_FROM_CAUSE_TO_SYMPTOM = List.of(
             rule("OOMKilled|java\\.lang\\.OutOfMemoryError",
@@ -41,10 +43,10 @@ public class RuleBasedRollbackAnalyzer implements RollbackAnalyzer {
             rule("(?i)consul.{0,300}(?:connection refused|unknownhost|timed out)|(?:connection refused|unknownhost|timed out).{0,300}consul",
                     "O serviço não conseguiu acessar o Consul",
                     "Confira se o Consul está no ar e se o consul-setup terminou."),
-            rule("APPLICATION FAILED TO START|Application run failed|Back-off restarting failed container|CrashLoopBackOff",
+            symptom("APPLICATION FAILED TO START|Application run failed|Back-off restarting failed container|CrashLoopBackOff",
                     "A aplicação encerrou durante a inicialização",
                     "Procure a primeira exceção no log do container anterior."),
-            rule("(?:Readiness|Startup) probe failed",
+            symptom("(?:Readiness|Startup) probe failed",
                     "A aplicação não ficou pronta a tempo",
                     "Confira a porta e o caminho do health check e quais dependências ele verifica."));
 
@@ -58,16 +60,20 @@ public class RuleBasedRollbackAnalyzer implements RollbackAnalyzer {
     }
 
     private static Rule rule(String regex, String probableCause, String nextStep) {
-        return new Rule(Pattern.compile(regex), probableCause, nextStep);
+        return new Rule(Pattern.compile(regex), probableCause, nextStep, Certainty.CONFIRMED);
     }
 
-    private record Rule(Pattern pattern, String probableCause, String nextStep) {
+    private static Rule symptom(String regex, String probableCause, String nextStep) {
+        return new Rule(Pattern.compile(regex), probableCause, nextStep, Certainty.SYMPTOM);
+    }
+
+    private record Rule(Pattern pattern, String probableCause, String nextStep, Certainty certainty) {
 
         Optional<Diagnosis> diagnose(List<String> lines) {
             return lines.stream()
                     .filter(line -> pattern.matcher(line).find())
                     .findFirst()
-                    .map(line -> new Diagnosis(probableCause, shorten(line), nextStep));
+                    .map(line -> new Diagnosis(probableCause, shorten(line), nextStep, certainty));
         }
 
         private static String shorten(String line) {

@@ -3,6 +3,7 @@ package io.github.cassiocintra.ai_triage.application.service;
 import io.github.cassiocintra.ai_triage.application.port.in.TriageRollbackUseCase.TriageRollbackCommand;
 import io.github.cassiocintra.ai_triage.application.port.out.RollbackAnalyzer;
 import io.github.cassiocintra.ai_triage.application.port.out.TriageNotifier;
+import io.github.cassiocintra.ai_triage.domain.Certainty;
 import io.github.cassiocintra.ai_triage.domain.Diagnosis;
 import io.github.cassiocintra.ai_triage.domain.FailedRollout;
 import io.github.cassiocintra.ai_triage.domain.RollbackNotice;
@@ -32,7 +33,7 @@ class TriageRollbackServiceTest {
 
     @Test
     void shouldAnalyzeAndReturnOnlyMaskedEvidenceWhenItContainsSecrets() {
-        var diagnosis = new Diagnosis("causa", "linha", "passo");
+        var diagnosis = new Diagnosis("causa", "linha", "passo", Certainty.CONFIRMED);
         when(analyzer.analyze(new FailedRollout("ms-audit", "1.2.3", "password=***"))).thenReturn(diagnosis);
 
         var result = service.triage(new TriageRollbackCommand("ms-audit", "1.2.3", "password=s3gredo", "http://jenkins/1"));
@@ -43,7 +44,7 @@ class TriageRollbackServiceTest {
 
     @Test
     void shouldNotifySummaryWhenRollbackIsTriaged() {
-        when(analyzer.analyze(any())).thenReturn(new Diagnosis("causa", "linha", "passo"));
+        when(analyzer.analyze(any())).thenReturn(new Diagnosis("causa", "linha", "passo", Certainty.CONFIRMED));
 
         service.triage(new TriageRollbackCommand("ms-audit", "1.2.3", "registros", "http://jenkins/1"));
 
@@ -52,7 +53,7 @@ class TriageRollbackServiceTest {
 
     @Test
     void shouldReturnDiagnosisWhenNotificationFails() {
-        var diagnosis = new Diagnosis("causa", "linha", "passo");
+        var diagnosis = new Diagnosis("causa", "linha", "passo", Certainty.CONFIRMED);
         when(analyzer.analyze(any())).thenReturn(diagnosis);
         doThrow(new IllegalStateException("fora do ar")).when(notifier).notify(any());
 
